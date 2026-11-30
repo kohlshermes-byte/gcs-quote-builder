@@ -4,6 +4,7 @@ firecrawl_extract.py — Scrape conveyor listing / request-quote pages via Firec
 import json
 import os
 import re
+import time
 from datetime import datetime
 
 try:
@@ -12,6 +13,7 @@ except ImportError:
     requests = None
 
 FIRECRAWL_BASE = "https://api.firecrawl.dev/v1"
+FIRECRAWL_V2 = "https://api.firecrawl.dev/v2"
 
 CONVEYOR_SCHEMA = {
     "type": "object",
@@ -81,18 +83,31 @@ def _headers():
     return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
 
 
-def scrape_url(url):
-    """Return markdown content for a single URL."""
+def _post_with_retry(path, payload, max_attempts=4, timeout=180):
+    """POST to Firecrawl, retrying transient 429 rate limits with backoff."""
     if not requests:
         raise RuntimeError("The 'requests' package is required. Run: pip install requests")
-    resp = requests.post(
-        f"{FIRECRAWL_BASE}/scrape",
-        headers=_headers(),
-        json={"url": url, "formats": ["markdown"]},
-        timeout=120,
-    )
-    resp.raise_for_status()
-    data = resp.json()
+    last_exc = None
+    for attempt in range(max_attempts):
+        resp = requests.post(
+            f"{FIRECRAWL_V2}{path}",
+            headers=_headers(),
+            json=payload,
+            timeout=timeout,
+        )
+        if resp.status_code == 429 and attempt < max_attempts - 1:
+            wait = resp.headers.get("Retry-After")
+            delay = float(wait) if wait and wait.isdigit() else 2 ** attempt * 2
+            time.sleep(min(delay, 30))
+            continue
+        resp.raise_for_status()
+        return resp.json()
+    raise last_exc or RuntimeError("Firecrawl request failed after retries")
+
+
+def scrape_url(url):
+    """Return markdown content for a single URL."""
+    data = _post_with_retry("/scrape", {"url": url, "formats": ["markdown"]}, timeout=120)
     if not data.get("success"):
         raise RuntimeError(data.get("error") or "Firecrawl scrape failed")
     md = (data.get("data") or {}).get("markdown") or ""
@@ -101,25 +116,22 @@ def scrape_url(url):
 
 def extract_from_url(url):
     """Extract structured conveyor data from a URL using Firecrawl extract."""
-    if not requests:
-        raise RuntimeError("The 'requests' package is required. Run: pip install requests")
-    resp = requests.post(
-        f"{FIRECRAWL_BASE}/extract",
-        headers=_headers(),
-        json={
-            "urls": [url],
-            "prompt": EXTRACT_PROMPT,
-            "schema": CONVEYOR_SCHEMA,
+    # /v2/scrape with a json format (synchronous) — replaces the deprecated
+    # /v1/extract, which shut down 2026-12-10.
+    data = _post_with_retry(
+        "/scrape",
+        {
+            "url": url,
+            "formats": [
+                {"type": "json", "prompt": EXTRACT_PROMPT, "schema": CONVEYOR_SCHEMA}
+            ],
+            "onlyMainContent": False,
         },
         timeout=180,
     )
-    resp.raise_for_status()
-    data = resp.json()
     if not data.get("success"):
         raise RuntimeError(data.get("error") or "Firecrawl extract failed")
-    result = data.get("data") or {}
-    if isinstance(result, list) and result:
-        result = result[0]
+    result = (data.get("data") or {}).get("json") or {}
     return _normalize_extract(result if isinstance(result, dict) else {})
 
 
