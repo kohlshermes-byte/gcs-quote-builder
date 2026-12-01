@@ -62,7 +62,9 @@ def _PAGINATE_JS():
     np.className = 'page';
     const tb = srcPg.querySelector('.top-bar');
     if (tb) np.appendChild(tb.cloneNode(true));
-    np.appendChild(mkFooter());
+    /* No footer here: units must flow from the top while packing, otherwise
+       each unit lands below the footer and reads as overflow (one unit per
+       page). Footers are added to every page in the renumbering pass. */
     afterEl.parentNode.insertBefore(np, afterEl.nextSibling);
     return np;
   };
