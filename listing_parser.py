@@ -60,7 +60,7 @@ def _line_content(line):
 
 
 def _extract_description_region(md):
-    m = re.search(r"###\s*Description\s*\n(.*?)(?=\n###\s|\Z)", md, re.I | re.S)
+    m = re.search(r"#{2,4}\s*Description\s*\n(.*?)(?=\n#{2,4}\s|\Z)", md, re.I | re.S)
     return m.group(1) if m else ""
 
 
@@ -186,7 +186,7 @@ def _extract_image(md, title_hint=""):
 
 
 def _extract_specifications(md):
-    m = re.search(r"###\s*Specifications\s*\n(.*?)(?=\n###\s|\Z)", md, re.I | re.S)
+    m = re.search(r"#{2,4}\s*Specifications\s*\n(.*?)(?=\n#{2,4}\s|\Z)", md, re.I | re.S)
     if not m:
         return []
     block = m.group(1)
@@ -338,6 +338,17 @@ def _has_value(v):
     return bool(str(v or "").strip())
 
 
+def _meaningful_price(val):
+    """True only for a non-zero price string ('0' and '$0.00' are defaults)."""
+    s = str(val or "").replace("$", "").replace(",", "").strip()
+    if not s:
+        return False
+    try:
+        return float(s) > 0
+    except ValueError:
+        return True
+
+
 def apply_parsed_to_quote(data, parsed, overwrite=False):
     """Merge freshly parsed listing data into a conveyor quote dict.
 
@@ -360,7 +371,7 @@ def apply_parsed_to_quote(data, parsed, overwrite=False):
         if (
             new_li.get("amount")
             and new_li["amount"] not in ("", "$0.00")
-            and (overwrite or not _has_value(prev.get("amount")))
+            and (overwrite or not _meaningful_price(prev.get("amount")))
         ):
             merged["amount"] = new_li["amount"]
         items[0] = merged

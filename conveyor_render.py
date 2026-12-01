@@ -149,6 +149,41 @@ def _format_custom_addons(text):
     return "<br>".join(blocks) if blocks else "[Custom add-ons]"
 
 
+def _flag_enabled(data, name):
+    """Include-flags default to True for quotes saved before the flag existed."""
+    val = data.get(name)
+    if val is None:
+        return True
+    return bool(val)
+
+
+def _total_row(label, value, row_id=None, grand=False, editable=True):
+    cls = "total-row grand" if grand else "total-row"
+    rid = f' id="{row_id}"' if row_id else ""
+    editable_attr = ' contenteditable="true"' if editable else ""
+    fmt = _format_total_money if grand else _format_money
+    return (
+        f'<div class="{cls}"><span class="tl">{_esc(label)}</span>'
+        f'<span class="tv"{editable_attr}{rid}>{_esc(fmt(value))}</span></div>'
+    )
+
+
+def _render_total_rows(data):
+    totals = data.get("totals") or {}
+    rows = []
+    if _flag_enabled(data, "subtotal_enabled"):
+        rows.append(_total_row("Subtotal", totals.get("subtotal"), "subtotal"))
+    if _flag_enabled(data, "freight_enabled"):
+        rows.append(_total_row("Freight Rate", totals.get("freight"), "freight"))
+    if _flag_enabled(data, "tax_enabled"):
+        rows.append(_total_row("Tax", totals.get("tax"), "tax"))
+    for item in data.get("custom_items") or []:
+        label = str(item.get("label") or "").strip() or "Line Item"
+        rows.append(_total_row(label, item.get("amount")))
+    rows.append(_total_row("Total", totals.get("grand_total"), "grandTotal", grand=True))
+    return "".join(rows)
+
+
 def _render_line_items(items, custom_build=False):
     rows = []
     for item in items or []:
@@ -390,6 +425,7 @@ def render_quote_html(data):
         "{{FREIGHT}}": _esc(_format_money(totals.get("freight"))),
         "{{TAX}}": _esc(_format_money(totals.get("tax"))),
         "{{GRAND_TOTAL}}": _esc(_format_total_money(totals.get("grand_total"))),
+        "{{TOTAL_ROWS}}": _render_total_rows(data),
         "{{LINE_ITEMS}}": _render_line_items(
             line_items,
             bool(data.get("quote_mode") == "custom_build" or data.get("custom_addons_required")),

@@ -638,7 +638,8 @@ border-radius:8px;border:0;background:#C81010;color:#fff;font-size:1rem;cursor:p
         # Allow inline updates from client before render
         for key in ('customer', 'rep', 'line_items', 'totals', 'equipment_details',
                     'quote_num', 'quote_date', 'urls', 'quote_mode',
-                    'custom_addons_required', 'logo_enabled', 'mach_image_enabled'):
+                    'custom_addons_required', 'logo_enabled', 'mach_image_enabled',
+                    'custom_items', 'subtotal_enabled', 'freight_enabled', 'tax_enabled'):
             if key in data:
                 quote_data[key] = data[key]
         out_path = os.path.join(jdir, "GCS_Conveyor_Quote.html")

@@ -28,8 +28,10 @@
   .preview-pane iframe{flex:1;width:100%;border:none;background:#E8E8E8;border-radius:4px}
   .preview-placeholder{color:var(--muted);display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;text-align:center;padding:40px}
   .grp{margin-bottom:20px}
-  .grp-head{font-size:10px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
-  .grp-head::before{content:"";width:3px;height:12px;background:var(--red)}
+  .grp-head{font-size:10px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .grp-head::before{content:"";width:3px;height:12px;background:var(--red);flex-shrink:0}
+  .grp-head::after{content:"";flex:1;height:2px;background:var(--red);margin-left:8px}
+  .check-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:normal;text-transform:none;letter-spacing:0;color:var(--text)}
   .row{display:flex;gap:10px;margin-bottom:10px}
   input[type="file"].file-btn::file-selector-button{background:transparent;border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:4px;font-size:12px;cursor:pointer;font-family:inherit}
   input[type="file"].file-btn::file-selector-button:hover{border-color:var(--muted)}
@@ -113,14 +115,21 @@
     <div id="apiWarn" class="api-warn" style="display:none"></div>
 
     <div class="grp">
-      <div class="grp-head">Source URLs</div>
+      <div class="grp-head">Source URL</div>
       <div class="fld"><label>Listing URL *</label><input id="urlListing" type="url" placeholder="https://www.grindercrusherscreen.com/listings/..."></div>
-      <p class="hint" id="urlHint">Standard listing (new or used): paste the GCS listing URL only. All equipment sections are pulled from that page.</p>
+      <p class="hint" id="urlHint">Paste the listing link here and click the "Extract Data and Build Quote" button. You only need to do this once.</p>
       <div class="actions">
-        <button class="tb-btn primary" id="btnExtract">Extract Data</button>
-        <button class="tb-btn" id="btnReextract" disabled>Re-extract</button>
+        <button class="tb-btn primary" id="btnExtract">Extract Data and Build Quote</button>
       </div>
       <div class="status-bar" id="extractStatus"></div>
+    </div>
+
+    <div class="grp">
+      <div class="grp-head">Machine Type</div>
+      <div class="row">
+        <div class="fld"><label class="check-label"><input type="checkbox" id="mtConveyor" checked style="accent-color:#CC0000;width:15px;height:15px"> Conveyor</label></div>
+        <div class="fld"><label class="check-label"><input type="checkbox" id="mtAny" style="accent-color:#CC0000;width:15px;height:15px"> Any Machine</label></div>
+      </div>
     </div>
 
     <div class="grp">
@@ -148,23 +157,27 @@
         <div class="fld"><label>ZIP</label><input id="custZip"></div>
         <div class="fld"><label>Country</label><input id="custCountry"></div>
       </div>
-    </div>
-
-    <div class="grp">
-      <div class="grp-head">Photos</div>
       <div class="row">
-        <div class="fld"><label>Upload Image URL for Company Logo</label><input id="custLogoSite" placeholder="https://TheirWebsite.com/logo.png"></div>
+        <div class="fld"><label class="check-label"><input type="checkbox" id="logoEnabled" style="accent-color:#CC0000;width:15px;height:15px"> Include Customer's Company Logo</label></div>
       </div>
-      <div class="row">
-        <div class="fld"><label>Upload image file for company logo</label><input id="custLogoFile" type="file" accept="image/*" class="file-btn"></div>
-        <div class="fld"><label>Switch back to the URL logo</label><button id="btnRefetchLogo" class="tb-btn-ghost" type="button">Use URL logo</button></div>
-      </div>
-      <div class="row">
-        <div class="fld"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="logoEnabled" checked style="accent-color:#CC0000;width:15px;height:15px"> Include customer logo on the quote (uncheck = no logo strip at all)</label></div>
-      </div>
-      <div class="row">
-        <div class="fld"><label>Upload custom machine image</label><input id="machImgFile" type="file" accept="image/*" class="file-btn"></div>
-        <div class="fld"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="machImgEnabled" style="accent-color:#CC0000;width:15px;height:15px"> Use custom image</label></div>
+      <p class="hint" style="margin-top:-6px">*This is optional</p>
+      <div id="logoOptions" style="display:none;margin-top:10px">
+        <div class="fld"><label>Choose Your Upload Method</label>
+          <select id="logoMethod">
+            <option value="upload">Upload a Photo</option>
+            <option value="url">Paste Company Logo URL</option>
+          </select>
+        </div>
+        <div id="logoUploadPane">
+          <div class="fld"><label>Company Logo File</label><input id="custLogoFile" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,image/*" class="file-btn"></div>
+          <div class="actions"><button class="tb-btn primary" id="btnAddLogoFile" type="button">Add to Quote</button></div>
+          <p class="hint">*Accepts .jpg, .jpeg, .png, .gif, .webp, and .bmp files.</p>
+        </div>
+        <div id="logoUrlPane" style="display:none">
+          <div class="fld"><label>Company Logo URL</label><input id="custLogoSite" placeholder="https://TheirWebsite.com/logo.png"></div>
+          <div class="actions"><button class="tb-btn primary" id="btnAddLogoUrl" type="button">Add to Quote</button></div>
+          <p class="hint">*You only need to do this once. If your image is not uploading, you have the wrong URL. Please upload the image from a saved photo.</p>
+        </div>
       </div>
     </div>
 
@@ -205,10 +218,30 @@
         <div class="fld"><label>Tax</label><input id="totTax"></div>
         <div class="fld"><label>Total</label><input id="totGrand" readonly placeholder="Calculated"></div>
       </div>
+      <div class="row">
+        <div class="fld"><label class="check-label"><input type="checkbox" id="incSubtotal" checked style="accent-color:#CC0000;width:15px;height:15px"> Include</label></div>
+        <div class="fld"><label class="check-label"><input type="checkbox" id="incFreight" checked style="accent-color:#CC0000;width:15px;height:15px"> Include</label></div>
+        <div class="fld"><label class="check-label"><input type="checkbox" id="incTax" checked style="accent-color:#CC0000;width:15px;height:15px"> Include</label></div>
+        <div class="fld"></div>
+      </div>
+      <div id="customItemsList"></div>
+      <div class="row">
+        <div class="fld"><input id="customItemName" placeholder="Ex. Parts, Service, Add-ons"></div>
+        <div class="fld" style="flex:0 0 auto"><button class="tb-btn" id="btnAddLineItem" type="button">Add Line Item</button></div>
+      </div>
     </div>
 
     <div class="grp">
       <div class="grp-head">Detailed Equipment Information</div>
+      <div class="row">
+        <div class="fld"><label class="check-label"><input type="checkbox" id="machImgEnabled" style="accent-color:#CC0000;width:15px;height:15px"> Replace Listing Photo</label></div>
+      </div>
+      <div id="machImgOptions" style="display:none;margin-bottom:12px">
+        <div class="fld"><label>Custom Machine Photo</label><input id="machImgFile" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,image/*" class="file-btn"></div>
+        <div class="actions"><button class="tb-btn primary" id="btnAddMachImage" type="button">Add to Quote</button></div>
+        <p class="hint">*Accepts .jpg, .jpeg, .png, .gif, .webp, and .bmp files.</p>
+        <p class="hint">*This replaces the default listing photo on the quote.</p>
+      </div>
       <div class="fld"><label><span class="dot missing" id="stEqName"></span>Equipment Name</label><input id="eqName"></div>
       <div class="fld"><label><span class="dot missing" id="stEqDesc"></span>Description</label><textarea id="eqDesc" rows="3"></textarea></div>
       <div class="fld"><label><span class="dot missing" id="stFrame"></span>Frame (one item per line)</label><textarea id="eqFrame" rows="3"></textarea></div>
@@ -228,7 +261,7 @@
 
   <div class="preview-pane">
     <iframe id="previewFrame" style="display:none" title="Quote preview"></iframe>
-    <div class="preview-placeholder" id="previewPlaceholder">Extract data and click <strong>Build Quote</strong> to preview the filled conveyor template.</div>
+    <div class="preview-placeholder" id="previewPlaceholder"><span>To start, add data and press the <strong>Build Quote</strong> button.</span></div>
   </div>
 </div>
 
@@ -313,10 +346,15 @@ function applyTotalsOnBuild(){
   }
   const frFmt = readMoneyPlaceholderField(frEl, '$0');
   const taxFmt = readMoneyPlaceholderField(taxEl, '$0');
-  const grand = sub + fr + tax;
-  /* Only show a grand total when the subtotal actually contains a number */
+  const incSub = $('incSubtotal').checked;
+  const incFr = $('incFreight').checked;
+  const incTax = $('incTax').checked;
+  const customSum = (state.custom_items || []).reduce((a, it) => a + parseMoney(it.amount), 0);
+  const grand = (incSub ? sub : 0) + (incFr ? fr : 0) + (incTax ? tax : 0) + customSum;
+  /* Only show a grand total when something actually contains a number */
   const subHasNumber = !!subRaw && /[0-9]/.test(String(subRaw).replace(/[$,\s]/g, ''));
-  const grandFmt = ((subHasNumber || fr || tax) && (subRaw || !frPlaceholder || !taxPlaceholder)) ? formatTotalMoney(String(grand)) : '';
+  const hasCustom = (state.custom_items || []).length > 0;
+  const grandFmt = ((subHasNumber || fr || tax || customSum) && (subRaw || !frPlaceholder || !taxPlaceholder || hasCustom)) ? formatTotalMoney(String(grand)) : '';
   if(!isCustomBuild()) subEl.value = subFmt;
   $('totGrand').value = grandFmt;
   return {subtotal: subFmt, freight: frFmt, tax: taxFmt, grand_total: grandFmt};
@@ -407,7 +445,7 @@ function syncCustomAddonsUI(){
   $('eqSpecsRow').style.display = 'block';
   $('eqTravelRow').style.display = 'none';
   $('eqRoadPortableRow').style.display = 'none';
-  $('urlHint').textContent = 'Standard listing (new or used): paste the GCS listing URL only. All equipment sections are pulled from that page.';
+  $('urlHint').textContent = 'Paste the listing link here and click the "Extract Data and Build Quote" button. You only need to do this once.';
   syncRoadPortableUI();
 }
 
@@ -505,6 +543,107 @@ function bindCustomPriceField(id, syncFn){
 
 function syncRoadPortableUI(){
   $('eqRoadPortableRow').style.display = 'none';
+}
+
+function syncLogoUI(){
+  const showOptions = $('logoEnabled').checked;
+  $('logoOptions').style.display = showOptions ? 'block' : 'none';
+  if(showOptions){
+    const method = $('logoMethod').value || 'upload';
+    $('logoUploadPane').style.display = method === 'upload' ? 'block' : 'none';
+    $('logoUrlPane').style.display = method === 'url' ? 'block' : 'none';
+  }
+}
+
+function syncMachImgUI(){
+  $('machImgOptions').style.display = $('machImgEnabled').checked ? 'block' : 'none';
+}
+
+const ANY_MACHINE_HIDDEN_IDS = ['eqFrame','eqIdlers','eqUndercarriage','eqBelt','eqPower','eqAssembly'];
+
+function isAnyMachine(){
+  return $('mtAny').checked;
+}
+
+function syncMachineTypeUI(){
+  const any = isAnyMachine();
+  ANY_MACHINE_HIDDEN_IDS.forEach(id=>{
+    const el = $(id);
+    const wrap = el ? el.closest('.fld') : null;
+    if(wrap) wrap.style.display = any ? 'none' : 'block';
+  });
+}
+
+function onConveyorTypeChange(){
+  if($('mtConveyor').checked) $('mtAny').checked = false;
+  syncMachineTypeUI();
+}
+
+function onAnyTypeChange(){
+  if($('mtAny').checked) $('mtConveyor').checked = false;
+  syncMachineTypeUI();
+}
+
+function renderCustomItems(){
+  const list = $('customItemsList');
+  list.innerHTML = '';
+  (state.custom_items || []).forEach((it, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.style.alignItems = 'flex-end';
+    const fld = document.createElement('div');
+    fld.className = 'fld';
+    const lbl = document.createElement('label');
+    lbl.textContent = it.label;
+    const inp = document.createElement('input');
+    inp.className = 'ci-amount';
+    inp.dataset.idx = idx;
+    inp.value = it.amount || '';
+    inp.placeholder = 'Amount';
+    fld.appendChild(lbl);
+    fld.appendChild(inp);
+    const delWrap = document.createElement('div');
+    delWrap.style.flex = '0 0 auto';
+    const del = document.createElement('button');
+    del.className = 'ja ci-del';
+    del.dataset.idx = idx;
+    del.title = 'Delete line item';
+    del.textContent = '×';
+    del.style.width = '30px';
+    del.style.height = '32px';
+    del.style.fontSize = '16px';
+    delWrap.appendChild(del);
+    row.appendChild(fld);
+    row.appendChild(delWrap);
+    list.appendChild(row);
+  });
+  list.querySelectorAll('.ci-amount').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const i = parseInt(inp.dataset.idx, 10);
+      if(state.custom_items && state.custom_items[i]) state.custom_items[i].amount = inp.value.trim();
+      applyTotalsOnBuild();
+    });
+  });
+  list.querySelectorAll('.ci-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const i = parseInt(btn.dataset.idx, 10);
+      state.custom_items.splice(i, 1);
+      renderCustomItems();
+      applyTotalsOnBuild();
+    });
+  });
+}
+
+function addCustomItem(){
+  const nameEl = $('customItemName');
+  const label = nameEl.value.trim();
+  if(!label){ toast('Type a name for the line item first'); return; }
+  state.custom_items = state.custom_items || [];
+  state.custom_items.push({ label: label, amount: '' });
+  nameEl.value = '';
+  renderCustomItems();
+  applyTotalsOnBuild();
+  toast('Line item added');
 }
 
 function resetPlaceholderField(el, placeholder){
@@ -691,6 +830,17 @@ function stateFromForm(){
   };
   state.logo_enabled = $('logoEnabled').checked;
   state.mach_image_enabled = $('machImgEnabled').checked;
+  state.machine_type = isAnyMachine() ? 'any' : 'conveyor';
+  state.subtotal_enabled = $('incSubtotal').checked;
+  state.freight_enabled = $('incFreight').checked;
+  state.tax_enabled = $('incTax').checked;
+  const customItems = [];
+  document.querySelectorAll('#customItemsList .ci-amount').forEach(inp=>{
+    const idx = parseInt(inp.dataset.idx, 10);
+    const it = (state.custom_items || [])[idx];
+    if(it) customItems.push({ label: it.label, amount: inp.value.trim() });
+  });
+  state.custom_items = customItems;
   state.rep = {
     name: $('repName').value.trim(),
     email: $('repEmail').value.trim(),
@@ -719,6 +869,12 @@ function stateFromForm(){
     custom_addons: textToBullets($('eqAddons').value),
     specifications: parseSpecs($('eqSpecs').value),
   }];
+  if(isAnyMachine()){
+    /* Any Machine: conveyor-specific sections stay out of the quote */
+    const eq0 = state.equipment_details[0];
+    ['frame','idlers','undercarriage','belt','power','assembly'].forEach(k=>{ eq0[k] = []; });
+    eq0.power = ''; eq0.assembly = '';
+  }
   return state;
 }
 
@@ -750,8 +906,17 @@ function fillForm(data){
   $('custEmail').value = c.email || '';
   $('custPhone').value = c.phone || '';
   fillCustomerFields(c);
-  $('logoEnabled').checked = data.logo_enabled !== false;
-  $('machImgEnabled').checked = !!data.mach_image_enabled;
+  if('logo_enabled' in data){
+    $('logoEnabled').checked = !!data.logo_enabled;
+    syncLogoUI();
+  }
+  if('mach_image_enabled' in data){
+    $('machImgEnabled').checked = !!data.mach_image_enabled;
+    syncMachImgUI();
+  }
+  $('mtConveyor').checked = data.machine_type !== 'any';
+  $('mtAny').checked = data.machine_type === 'any';
+  syncMachineTypeUI();
   const r = data.rep || {};
   $('repName').value = r.name || '';
   $('repEmail').value = r.email || '';
@@ -766,6 +931,11 @@ function fillForm(data){
   fillMoneyPlaceholderField($('totFreight'), t.freight, '$0');
   fillMoneyPlaceholderField($('totTax'), t.tax, '$0');
   $('totGrand').value = t.grand_total || '';
+  $('incSubtotal').checked = data.subtotal_enabled !== false;
+  $('incFreight').checked = data.freight_enabled !== false;
+  $('incTax').checked = data.tax_enabled !== false;
+  state.custom_items = (data.custom_items || []).slice();
+  renderCustomItems();
   const eq = (data.equipment_details||[])[0] || {};
   $('eqName').value = eq.name || '';
   $('eqDesc').value = eq.description || '';
@@ -820,7 +990,6 @@ async function loadDefaults(){
   clearPreview();
   $('extractStatus').className = 'status-bar';
   $('extractStatus').textContent = '';
-  $('btnReextract').disabled = true;
   urlsChanged = false;
   checkApiKey();
 }
@@ -850,7 +1019,7 @@ async function saveDraft(silent){
   toast('Save failed'); return false;
 }
 
-async function extract(force){
+async function extract(forceFlag){
   const listing = $('urlListing').value.trim();
   const logoSite = (state.customer || {}).logo_site || (function(){ stateFromForm(); return (state.customer || {}).logo_site || ''; })();
   if(!listing && !logoSite){ toast('Enter a conveyor listing URL'); return; }
@@ -858,6 +1027,9 @@ async function extract(force){
   $('extractStatus').className = 'status-bar';
   $('extractStatus').textContent = 'Extracting via Firecrawl…';
   stateFromForm();
+  /* URL changed since the last extract (or first ever): overwrite stale
+     scrape data with the new link's data instead of fill-only-empty. */
+  const force = !!forceFlag || urlsChanged;
   const preserve = !force;
   const snap = {};
   if(preserve){
@@ -884,28 +1056,28 @@ async function extract(force){
     if(j._id) currentId = j._id;
     fillForm(state);
     if(preserve){
-      /* Restore anything the user had entered so the scrape only fills gaps */
-      PRESERVE_FIELD_IDS.forEach(id=>{ const s = snap[id]; const el = $(id); if(!s || !el) return; if(s.v && s.v.trim()){ el.value = s.v; el.classList.toggle('placeholder-text', s.ph); } });
+      /* Restore anything the user had entered so the scrape only fills gaps.
+         Skip placeholder states and zero-value money fields — those are app
+         defaults, not user input, and would clobber freshly scraped prices. */
+      PRESERVE_FIELD_IDS.forEach(id=>{ const s = snap[id]; const el = $(id); if(!s || !el) return; if(s.ph) return; if((id==='liAmount'||id==='totSub'||id==='totFreight'||id==='totTax') && parseMoney(s.v) === 0) return; if(s.v && s.v.trim()){ el.value = s.v; el.classList.toggle('placeholder-text', s.ph); } });
       stateFromForm();
     }
     urlsChanged = false;
-    $('btnReextract').disabled = false;
     const errs = (j.scrape_meta||{}).errors || [];
-    if(errs.length){
-      $('extractStatus').className = 'status-bar error';
-      $('extractStatus').textContent = 'Partial extract: ' + errs.join('; ');
-    } else {
-      $('extractStatus').className = 'status-bar ok';
-      $('extractStatus').textContent = 'Extract complete — review fields below before building quote.';
-    }
+    let statusMsg = errs.length ? 'Partial extract: ' + errs.join('; ') : '';
     if(j.logo_status === 'found'){
-      $('extractStatus').textContent += ' Company logo found.';
+      statusMsg += (statusMsg ? ' ' : '') + 'Company logo found.';
     } else if(j.logo_status === 'none'){
-      $('extractStatus').textContent += ' No company logo found (quote unchanged).';
+      statusMsg += (statusMsg ? ' ' : '') + 'No company logo found (quote unchanged).';
     } else if(j.logo_status && String(j.logo_status).indexOf('error:') === 0){
-      $('extractStatus').textContent += ' Logo lookup failed: ' + j.logo_status.slice(7);
+      statusMsg += (statusMsg ? ' ' : '') + 'Logo lookup failed: ' + j.logo_status.slice(7);
+    }
+    if(statusMsg){
+      $('extractStatus').className = 'status-bar' + (errs.length ? ' error' : '');
+      $('extractStatus').textContent = statusMsg;
     }
     toast('Data extracted');
+    await buildQuote();
   } catch(e){
     $('extractStatus').className = 'status-bar error';
     $('extractStatus').textContent = e.message;
@@ -931,9 +1103,10 @@ async function uploadLogo(){
       body: JSON.stringify({ id: currentId, beta: true, data_uri: dataUri })});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || 'Upload failed');
-    toast('Logo uploaded — Build Quote to see it');
-  } catch(e){ toast(e.message || 'Logo upload failed'); }
-  fi.value='';
+    fi.value='';
+    toast('Logo added');
+    return true;
+  } catch(e){ toast(e.message || 'Logo upload failed'); return false; }
 }
 
 async function refetchLogo(){
@@ -941,7 +1114,7 @@ async function refetchLogo(){
   stateFromForm();
   const logoSite = (state.customer || {}).logo_site || '';
   if(!logoSite){ toast('Enter a logo URL in the URL field first'); return; }
-  const btn = $('btnRefetchLogo');
+  const btn = $('btnAddLogoUrl');
   btn.disabled = true;
   try {
     const r = await fetch('/api/conveyor/extract',{
@@ -950,13 +1123,15 @@ async function refetchLogo(){
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || 'Fetch failed');
     if(j.logo_status === 'found'){
-      toast('URL logo restored — Build Quote to see it');
+      toast('Logo added from URL');
+      return true;
     } else if(j.logo_status === 'none'){
       toast('Could not fetch a logo from that URL — uploaded image kept');
     } else {
       toast('Logo fetch problem: ' + (j.logo_status || 'unknown'));
     }
-  } catch(e){ toast(e.message || 'Logo fetch failed'); }
+    return false;
+  } catch(e){ toast(e.message || 'Logo fetch failed'); return false; }
   finally { btn.disabled = false; }
 }
 
@@ -976,9 +1151,10 @@ async function uploadMachImage(){
       body: JSON.stringify({ id: currentId, data_uri: dataUri })});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || 'Upload failed');
-    toast('Machine image uploaded - check Use custom image and Build Quote to see it');
-  } catch(e){ toast(e.message || 'Machine image upload failed'); }
-  fi.value='';
+    fi.value='';
+    toast('Machine image added');
+    return true;
+  } catch(e){ toast(e.message || 'Machine image upload failed'); return false; }
 }
 
 async function buildQuote(){
@@ -1068,11 +1244,10 @@ async function saveScreenshot(){
   }
 }
 
-$('urlListing').addEventListener('input',()=>{ urlsChanged = true; $('btnReextract').disabled = false; });
+$('urlListing').addEventListener('input',()=>{ urlsChanged = true; });
 $('eqTravel').addEventListener('input', syncRoadPortableUI);
 
 $('btnExtract').addEventListener('click',()=>extract(false));
-$('btnReextract').addEventListener('click',()=>extract(true));
 $('btnSave').addEventListener('click',()=>saveDraft(false));
 $('btnBuild').addEventListener('click',buildQuote);
 $('btnSaveScreenshot').addEventListener('click',saveScreenshot);
@@ -1154,9 +1329,19 @@ loadDefaults().then(()=>{
   syncCustomAddonsUI();
   bindPlaceholderField('custCountry');
   bindPlaceholderField('custLogoSite');
-  $('custLogoFile').addEventListener('change', uploadLogo);
-  $('machImgFile').addEventListener('change', uploadMachImage);
-  $('btnRefetchLogo').addEventListener('click', refetchLogo);
+  $('logoEnabled').addEventListener('change', syncLogoUI);
+  $('logoMethod').addEventListener('change', syncLogoUI);
+  $('machImgEnabled').addEventListener('change', syncMachImgUI);
+  $('btnAddLogoFile').addEventListener('click', async ()=>{ if(await uploadLogo()) await buildQuote(); });
+  $('btnAddLogoUrl').addEventListener('click', async ()=>{ if(await refetchLogo()) await buildQuote(); });
+  $('btnAddMachImage').addEventListener('click', async ()=>{ if(await uploadMachImage()) await buildQuote(); });
+  $('btnAddLineItem').addEventListener('click', addCustomItem);
+  $('customItemName').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); addCustomItem(); } });
+  $('incSubtotal').addEventListener('change', applyTotalsOnBuild);
+  $('incFreight').addEventListener('change', applyTotalsOnBuild);
+  $('incTax').addEventListener('change', applyTotalsOnBuild);
+  $('mtConveyor').addEventListener('change', onConveyorTypeChange);
+  $('mtAny').addEventListener('change', onAnyTypeChange);
   bindPlaceholderField('liLead');
   bindPlaceholderField('totFreight');
   bindPlaceholderField('totTax');
