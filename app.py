@@ -763,7 +763,8 @@ border-radius:8px;border:0;background:#C81010;color:#fff;font-size:1rem;cursor:p
         try:
             import conveyor_screenshot
             conveyor_screenshot.build_screenshot_pdf(
-                pdf_path, html=html, base_url=base_url
+                pdf_path, html=html, base_url=base_url,
+                extend=bool((data or {}).get("extend")),
             )
             return self._send_file(pdf_path, "application/pdf", name)
         except Exception as e:

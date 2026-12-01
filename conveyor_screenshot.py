@@ -184,10 +184,15 @@ def _PAGINATE_JS():
 """
 
 
-def build_screenshot_pdf(pdf_path, *, html, base_url):
-    """Load quote HTML in Playwright, screenshot each .page, write letter PDF.
+def build_screenshot_pdf(pdf_path, *, html, base_url, extend=False):
+    """Load quote HTML in Playwright, screenshot each .page, write PDF.
 
-    Each screenshot is placed at exactly 8.5 × 11 inches (US Letter).
+    extend=False (default): run the pagination JS — content is split into
+    fixed US-Letter pages with page breaks (best for printing).
+    extend=True: no pagination — each .page keeps its natural height (min
+    one Letter page, grows as needed) and the PDF page matches that height,
+    so the quote stays on 2 pages with no text split (best for on-screen).
+    Screenshots are captured at device_scale_factor=3 (no quality loss).
     """
     try:
         from playwright.sync_api import sync_playwright
@@ -249,8 +254,18 @@ def build_screenshot_pdf(pdf_path, *, html, base_url):
 
                 # True pagination: fix page height, move overflow blocks to
                 # new pages with proper top-bar/footer, renumber footers.
-                n_pages = page.evaluate(_PAGINATE_JS())
-                page.wait_for_timeout(100)
+                if extend:
+                    # Regular mode: no pagination. Pages keep natural height
+                    # (min one Letter page) so content never splits across
+                    # PDF pages; footers already read "Page i of 2".
+                    page.add_style_tag(content="""
+                        .page { height: auto !important; }
+                        #pages { page-gap: 0 !important; }
+                    """)
+                    page.wait_for_timeout(100)
+                else:
+                    n_pages = page.evaluate(_PAGINATE_JS())
+                    page.wait_for_timeout(100)
 
                 locators = page.locator(".page")
                 count = locators.count()
@@ -264,7 +279,7 @@ def build_screenshot_pdf(pdf_path, *, html, base_url):
             finally:
                 browser.close()
 
-        _images_to_letter_pdf(png_paths, pdf_path)
+        _images_to_pdf(png_paths, pdf_path, extend=extend)
 
     if not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 1:
         raise RuntimeError("Screenshot PDF was not created.")
@@ -273,16 +288,38 @@ def build_screenshot_pdf(pdf_path, *, html, base_url):
 
 def _images_to_letter_pdf(png_paths, pdf_path):
     """Place each PNG on its own US Letter page at exactly 8.5 × 11 inches."""
+    _images_to_pdf(png_paths, pdf_path, extend=False)
+
+
+def _images_to_pdf(png_paths, pdf_path, extend=False):
+    """Build the PDF from page screenshots.
+
+    extend=False: every page is exactly 8.5 × 11 in (screenshot stretched).
+    extend=True: page 1 stays Letter-sized; each following page is sized to
+    the screenshot's real aspect ratio (8.5 in wide, taller as needed), so
+    extended content is never split or squashed.
+    """
     page_w, page_h = letter  # 612 × 792 pt
+    cur_h = page_h
     c = canvas.Canvas(pdf_path, pagesize=letter)
-    for png in png_paths:
-        # Stretch to exact letter size as requested.
+    for idx, png in enumerate(png_paths):
+        if extend:
+            try:
+                from PIL import Image as _PILImage
+                with _PILImage.open(png) as im:
+                    px_w, px_h = im.size
+                if px_w > 0 and px_h > 0:
+                    cur_h = page_w * px_h / float(px_w)
+                    c.setPageSize((page_w, cur_h))
+            except Exception:
+                cur_h = page_h  # fall back to plain Letter for this page
+        # Stretch to the page size as requested.
         c.drawImage(
             png,
             0,
             0,
             width=page_w,
-            height=page_h,
+            height=cur_h,
             preserveAspectRatio=False,
             mask="auto",
         )

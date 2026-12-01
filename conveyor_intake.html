@@ -32,6 +32,10 @@
   .grp-head::before{content:"";width:3px;height:12px;background:var(--red);flex-shrink:0}
   .grp-head::after{content:"";flex:1;height:2px;background:var(--red);margin-left:8px}
   .check-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:normal;text-transform:none;letter-spacing:0;color:var(--text)}
+  .info-ico{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border:1px solid var(--muted);border-radius:50%;font-size:10px;font-weight:bold;color:var(--muted);cursor:help;position:relative;font-style:normal;flex-shrink:0}
+  .info-ico:hover{border-color:var(--red);color:var(--red)}
+  .info-ico::after{content:attr(data-tip);position:absolute;top:22px;right:-6px;background:#000;border:1px solid var(--line);color:var(--text);font-size:11px;font-weight:normal;letter-spacing:0;text-transform:none;padding:8px 10px;border-radius:4px;width:260px;line-height:1.45;display:none;z-index:99;text-align:left}
+  .info-ico:hover::after{display:block}
   .row{display:flex;gap:10px;margin-bottom:10px}
   input[type="file"].file-btn::file-selector-button{background:transparent;border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:4px;font-size:12px;cursor:pointer;font-family:inherit}
   input[type="file"].file-btn::file-selector-button:hover{border-color:var(--muted)}
@@ -107,7 +111,8 @@
   <button class="tb-btn" id="btnJobs">Saved Quotes</button>
   <button class="tb-btn" id="btnSave">Save Draft</button>
   <button class="tb-btn primary" id="btnBuild">Build Quote</button>
-  <button class="tb-btn primary" id="btnSaveScreenshot" disabled>Save PDF</button>
+  <button class="tb-btn primary" id="btnSaveScreenshot" disabled>Save PDF (Multi-Page)<i class="info-ico" data-tip="This button saves your quote in a PDF format with more than 2 pages, if needed. If the amount of text in your quote goes beyond the limit of a regular page, then this will create page breaks. This is best for quotes that you need to print out.">i</i></button>
+  <button class="tb-btn primary" id="btnSaveRegular" disabled>Save PDF (Regular)<i class="info-ico" data-tip="This button saves your quote in a PDF format with only 2 pages. If the text goes beyond the regular length of a page, it just extends the page. This is best for viewing on a computer because all of the information is on 2 pages.">i</i></button>
 </div>
 
 <div class="stage">
@@ -979,7 +984,7 @@ function clearPreview(){
   frame.src = 'about:blank';
   frame.style.display = 'none';
   $('previewPlaceholder').style.display = '';
-  $('btnSaveScreenshot').disabled = true;
+  setSavePdfEnabled(false);
 }
 
 async function loadDefaults(){
@@ -1171,7 +1176,7 @@ async function buildQuote(){
     $('previewFrame').src = '/conveyor/quote?id=' + encodeURIComponent(currentId) + '&t=' + Date.now();
     $('previewFrame').style.display = 'block';
     $('previewPlaceholder').style.display = 'none';
-    $('btnSaveScreenshot').disabled = false;
+    setSavePdfEnabled(true);
     $('extractStatus').className = 'status-bar ok';
     $('extractStatus').textContent = 'Quote built — preview updated.';
     toast('Quote built');
@@ -1182,7 +1187,12 @@ async function buildQuote(){
 }
 
 
-async function saveScreenshot(){
+function setSavePdfEnabled(enabled){
+  $('btnSaveScreenshot').disabled = !enabled;
+  $('btnSaveRegular').disabled = !enabled;
+}
+
+async function saveScreenshot(extend){
   if(!currentId){
     toast('Build the quote first');
     return;
@@ -1206,14 +1216,14 @@ async function saveScreenshot(){
   } catch(_e){
     html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
   }
-  const btn = $('btnSaveScreenshot');
+  const btn = extend ? $('btnSaveRegular') : $('btnSaveScreenshot');
   btn.disabled = true;
   toast('Capturing screenshot PDF…');
   try {
     const r = await fetch('/conveyor/screenshot', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ html, id: currentId, beta: true })
+      body: JSON.stringify({ html, id: currentId, beta: true, extend: !!extend })
     });
     if(!r.ok){
       let msg = 'Screenshot save failed';
@@ -1250,7 +1260,12 @@ $('eqTravel').addEventListener('input', syncRoadPortableUI);
 $('btnExtract').addEventListener('click',()=>extract(false));
 $('btnSave').addEventListener('click',()=>saveDraft(false));
 $('btnBuild').addEventListener('click',buildQuote);
-$('btnSaveScreenshot').addEventListener('click',saveScreenshot);
+$('btnSaveScreenshot').addEventListener('click',()=>saveScreenshot(false));
+$('btnSaveRegular').addEventListener('click',()=>saveScreenshot(true));
+document.querySelectorAll('.info-ico').forEach(ico=>{
+  ico.addEventListener('click',e=>e.stopPropagation());
+  ico.addEventListener('mousedown',e=>e.stopPropagation());
+});
 $('btnNew').addEventListener('click',()=>{ if(confirm('Start a new conveyor quote?')) loadDefaults(); });
 
 async function openDrawer(){
