@@ -459,7 +459,7 @@ def build_conveyor_pdf_reportlab(pdf_path, data, cache_dir=None):
 
     company = [
         _p("GrinderCrusherScreen", 11, BLACK, bold=True),
-        _p("1772 Cord Rd SE", 9, BLACK),
+        _p("1772 Corn Rd SE", 9, BLACK),
         _p("Smyrna, GA 30080", 9, BLACK),
         _p("Office: 770-433-2670", 9, BLACK),
         _p("Web: GrinderCrusherScreen.com", 9, BLACK),
